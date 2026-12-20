@@ -9,7 +9,8 @@ struct Opened: Identifiable { let id: Int }
 struct GalleryView: View {
     let items: [Node]
     let onOpen: (Int) -> Void
-    private let cols = [GridItem(.adaptive(minimum: 104), spacing: 2)]
+    @Environment(\.horizontalSizeClass) private var hSize
+    private var cols: [GridItem] { [GridItem(.adaptive(minimum: hSize == .regular ? 180 : 104), spacing: 2)] }
 
     var body: some View {
         LazyVGrid(columns: cols, spacing: 2) {
@@ -111,22 +112,34 @@ struct ZoomableImage: View {
     let image: UIImage
     @State private var scale: CGFloat = 1
     @State private var base: CGFloat = 1
+    @State private var offset: CGSize = .zero
+    @State private var lastOffset: CGSize = .zero
 
     var body: some View {
         Image(uiImage: image)
             .resizable()
             .scaledToFit()
             .scaleEffect(scale)
+            .offset(offset)
             .gesture(
+                DragGesture()
+                    .onChanged { offset = CGSize(width: lastOffset.width + $0.translation.width,
+                                                 height: lastOffset.height + $0.translation.height) }
+                    .onEnded { _ in lastOffset = offset },
+                including: scale > 1 ? .all : .subviews)   // pan only when zoomed, so paging still works
+            .simultaneousGesture(
                 MagnifyGesture()
                     .onChanged { scale = max(1, base * $0.magnification) }
                     .onEnded { _ in
-                        if scale < 1.05 { scale = 1 }
-                        base = scale
+                        if scale < 1.05 { reset() } else { base = scale }
                     })
             .onTapGesture(count: 2) {
-                withAnimation { scale = scale > 1 ? 1 : 2.5; base = scale }
+                withAnimation { if scale > 1 { reset() } else { scale = 2.5; base = 2.5 } }
             }
+    }
+
+    private func reset() {
+        scale = 1; base = 1; offset = .zero; lastOffset = .zero
     }
 }
 
