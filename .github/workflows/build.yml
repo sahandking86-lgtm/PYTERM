@@ -10,6 +10,12 @@ jobs:
       HOMEBREW_NO_REQUIRE_TAP_TRUST: "1"
     steps:
       - uses: actions/checkout@v4
+      - name: Privacy gate - fail if any networking code exists
+        run: |
+          if grep -rnE "URLSession|URLRequest|WKWebView|import WebKit|NWConnection|NWListener|CFNetwork|URLSessionWebSocketTask|NSURLConnection|Data\(contentsOf: *URL\(string" Sources; then
+            echo "Networking code found - failing build"; exit 1
+          fi
+          echo "No networking code in Sources"
       - name: Install XcodeGen
         run: brew install xcodegen
       - name: Generate project
@@ -20,6 +26,8 @@ jobs:
             -configuration Release -sdk iphoneos \
             -destination 'generic/platform=iOS' -derivedDataPath build \
             CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build
+      - name: List linked frameworks (for your audit)
+        run: otool -L build/Build/Products/Release-iphoneos/PyTerm.app/PyTerm
       - name: Package IPA
         run: |
           mkdir Payload
