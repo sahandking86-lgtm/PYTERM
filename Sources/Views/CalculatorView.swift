@@ -44,12 +44,14 @@ enum Calc {
 
 struct CalculatorView: View {
     @EnvironmentObject var session: Session
+    @Environment(\.horizontalSizeClass) private var hSize
     let setup: Bool
     @State private var expr = ""
     @State private var message: String?
     @State private var hint = "Set your secret calculation, then press ="
     @State private var firstSetup: String?
 
+    private var big: Bool { hSize == .regular }
     private var display: String { message ?? (expr.isEmpty ? "0" : expr) }
 
     var body: some View {
@@ -59,7 +61,7 @@ struct CalculatorView: View {
             }
             Spacer()
             Text(display)
-                .font(.system(size: 76, weight: .light))
+                .font(.system(size: big ? 100 : 76, weight: .light))
                 .lineLimit(1)
                 .minimumScaleFactor(0.35)
                 .frame(maxWidth: .infinity, alignment: .trailing)
@@ -74,6 +76,8 @@ struct CalculatorView: View {
             .padding(.horizontal, 16)
             .padding(.bottom, 12)
         }
+        .frame(maxWidth: big ? 560 : .infinity)
+        .frame(maxWidth: .infinity)
         .background(Color.black.ignoresSafeArea())
     }
 
@@ -83,8 +87,8 @@ struct CalculatorView: View {
         let isFn = k == "AC" || k == "⌫"
         Button { press(k) } label: {
             Text(k)
-                .font(.system(size: 30, weight: .medium))
-                .frame(maxWidth: .infinity, minHeight: 74)
+                .font(.system(size: big ? 38 : 30, weight: .medium))
+                .frame(maxWidth: .infinity, minHeight: big ? 100 : 74)
                 .background(
                     isOp ? Color(red: 1, green: 0.62, blue: 0.1)
                          : (isFn ? Color(white: 0.32) : Color(white: 0.17)),
@@ -111,8 +115,12 @@ struct CalculatorView: View {
                 expr.append(k)
             }
         case ".":
-            let seg = expr.split(whereSeparator: { "+−×÷".contains($0) }).last.map(String.init) ?? ""
-            if !seg.contains(".") { expr.append(seg.isEmpty ? "0." : ".") }
+            if expr.isEmpty || "+−×÷".contains(expr.last!) {
+                expr.append("0.")
+            } else {
+                let seg = expr.split(whereSeparator: { "+−×÷".contains($0) }).last.map(String.init) ?? ""
+                if !seg.contains(".") { expr.append(".") }
+            }
         default:
             expr.append(k)
         }
@@ -124,9 +132,11 @@ struct CalculatorView: View {
         let result = Calc.evaluate(typed)
         if setup {
             handleSetup(typed, valid: result != nil)
-        } else {
-            Task { @MainActor in await session.tryUnlock(expression: typed) }
+            expr = ""                       // clear so the 2nd entry starts fresh
+            if result == nil { message = "Error" }
+            return
         }
+        Task { @MainActor in await session.tryUnlock(expression: typed) }
         if let result { expr = result } else { expr = ""; message = "Error" }
     }
 
