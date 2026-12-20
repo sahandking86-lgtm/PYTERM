@@ -35,6 +35,11 @@ enum Share {
         while let p = vc.presentedViewController { vc = p }
         let a = UIActivityViewController(activityItems: [url], applicationActivities: nil)
         a.completionWithItemsHandler = { _, _, _, _ in try? FileManager.default.removeItem(at: url) }
+        if let pop = a.popoverPresentationController {      // required on iPad or it crashes
+            pop.sourceView = vc.view
+            pop.sourceRect = CGRect(x: vc.view.bounds.midX, y: vc.view.bounds.midY, width: 0, height: 0)
+            pop.permittedArrowDirections = []
+        }
         vc.present(a, animated: true)
     }
 }
@@ -183,16 +188,18 @@ struct FolderView: View {
             Button("Cancel", role: .cancel) {}
         }
         .alert("Rename", isPresented: Binding(get: { renaming != nil },
-                                              set: { if !$0 { renaming = nil } })) {
+                                              set: { if !$0 { renaming = nil } }),
+               presenting: renaming) { n in
             TextField("Name", text: $text)
-            Button("Save") { if let n = renaming { store.rename(n.id, to: text) } }
+            Button("Save") { store.rename(n.id, to: text) }
             Button("Cancel", role: .cancel) {}
         }
-        .confirmationDialog("Delete \"\(toDelete?.name ?? "")\"?",
+        .confirmationDialog("Delete this item?",
                             isPresented: Binding(get: { toDelete != nil },
                                                  set: { if !$0 { toDelete = nil } }),
-                            titleVisibility: .visible) {
-            Button("Delete", role: .destructive) { if let n = toDelete { store.delete(n.id) } }
+                            titleVisibility: .visible,
+                            presenting: toDelete) { n in
+            Button("Delete \"\(n.name)\"", role: .destructive) { store.delete(n.id) }
         }
         .alert("Error", isPresented: Binding(get: { errorText != nil },
                                              set: { if !$0 { errorText = nil } })) {
