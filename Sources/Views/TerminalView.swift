@@ -8,6 +8,7 @@ struct TermLine: Identifiable {
 
 struct TerminalView: View {
     @EnvironmentObject var session: Session
+    @Environment(\.horizontalSizeClass) private var hSize
     @State private var lines: [TermLine] = []
     @State private var input = ""
     @State private var working = false
@@ -45,7 +46,7 @@ struct TerminalView: View {
                 proxy.scrollTo("input", anchor: .bottom)
             }
         }
-        .font(.system(size: 14, design: .monospaced))
+        .font(.system(size: hSize == .regular ? 21 : 14, design: .monospaced))
         .foregroundStyle(.green)
         .background(Color.black)
         .onAppear {
