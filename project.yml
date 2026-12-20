@@ -19,8 +19,14 @@ targets:
       properties:
         CFBundleDisplayName: PyTerm
         UILaunchScreen: {}
+        UIRequiresFullScreen: true
         UISupportedInterfaceOrientations:
           - UIInterfaceOrientationPortrait
+        UISupportedInterfaceOrientations~ipad:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationPortraitUpsideDown
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
         ITSAppUsesNonExemptEncryption: false
         NSBluetoothAlwaysUsageDescription: Used to check radio status
         NSPhotoLibraryUsageDescription: Import media
@@ -28,4 +34,4 @@ targets:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.pyterm.app
         PRODUCT_NAME: PyTerm
-        TARGETED_DEVICE_FAMILY: "1"
+        TARGETED_DEVICE_FAMILY: "1,2"
